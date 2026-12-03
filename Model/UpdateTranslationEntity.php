@@ -210,20 +210,28 @@ class UpdateTranslationEntity
         }
 
         if (!isset($data['store_id'])) {
-            return ['message' => __('Missed store_id!'), 'success' => false];
+            return ['message' => (string)__('Missed store_id!'), 'success' => false];
         }
 
         $this->storeId = (int)$data['store_id'];
         unset($data['store_id']);
 
+        if (!isset($this->storeManager->getStores()[$this->storeId])) {
+            return [
+                'message' => (string)__('Store view with id %1 does not exist!', $this->storeId),
+                'success' => false
+            ];
+        }
+
         if ($type !== GetTranslationEntitiesList::PRODUCT_ATTRIBUTE_ENTITY) {
-            $data = array_intersect_key($data, array_flip($this->getTranslationEntity->getAllowedAttributeCodes($type)));
+            $allowedCodes = $this->getTranslationEntity->getAllowedAttributeCodes($type);
+            $data = array_intersect_key($data, array_flip($allowedCodes));
         }
 
         $data = array_filter($data, 'is_scalar');
 
         if (!$data) {
-            return ['message' => __('Nothing to update.'), 'success' => true];
+            return ['message' => (string)__('Nothing to update.'), 'success' => true];
         }
 
         $this->emulation->startEnvironmentEmulation($this->storeId, 'adminhtml');
@@ -469,7 +477,9 @@ class UpdateTranslationEntity
     }
 
     /**
-     * Options by their label, then by the key the label gets in Crowdin; a Crowdin key that several options share is found only by an exact label
+     * Options by their label, then by the key the label gets in Crowdin
+     *
+     * A Crowdin key that several options share is found only by an exact label.
      *
      * @param array $options
      * @return array

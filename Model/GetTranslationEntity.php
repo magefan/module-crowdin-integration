@@ -122,6 +122,13 @@ class GetTranslationEntity
     ];
 
     /**
+     * Layout XML: a visible text attribute before Magento 2.3.4, and saveAttribute() skips its validation
+     *
+     * @var array
+     */
+    private $notTranslatableAttributes = ['custom_layout_update'];
+
+    /**
      * @param CategoryCollectionFactory $categoryCollectionFactory
      * @param EmailTemplate $emailTemplate
      * @param SearchCriteriaBuilder $searchCriteriaBuilder
@@ -268,6 +275,8 @@ class GetTranslationEntity
     }
 
     /**
+     * Codes of the fields sent to Crowdin for the entity type
+     *
      * @param string $entityType
      * @return array
      */
@@ -275,10 +284,16 @@ class GetTranslationEntity
     {
         switch ($entityType) {
             case GetTranslationEntitiesList::CATEGORY_ENTITY:
-                $attributes = $this->removeNotAllowedFields($this->getCatalogAttributes($this->categoryAttributeRepository), 'category');
+                $attributes = $this->removeNotAllowedFields(
+                    $this->getCatalogAttributes($this->categoryAttributeRepository),
+                    'category'
+                );
                 break;
             case GetTranslationEntitiesList::PRODUCT_ENTITY:
-                $attributes = $this->removeNotAllowedFields($this->getCatalogAttributes($this->productAttributeRepository), 'product');
+                $attributes = $this->removeNotAllowedFields(
+                    $this->getCatalogAttributes($this->productAttributeRepository),
+                    'product'
+                );
                 break;
             case GetTranslationEntitiesList::EMAIL_ENTITY:
                 $attributes = $this->removeNotAllowedFields($this->getEmailAttributes(), 'email');
@@ -485,6 +500,8 @@ class GetTranslationEntity
     }
 
     /**
+     * Key the option label gets in the file sent to Crowdin
+     *
      * @param string $label
      * @return string
      */
@@ -588,6 +605,10 @@ class GetTranslationEntity
         $attributes = [];
 
         foreach ($attributesList as $attribute) {
+            if (in_array($attribute->getAttributeCode(), $this->notTranslatableAttributes, true)) {
+                continue;
+            }
+
             $type = ($attribute->getFrontendInput() == 'textarea') ? 'html' : 'text';
 
             $attributes[] = [
